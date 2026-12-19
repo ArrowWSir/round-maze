@@ -4,6 +4,10 @@ A tilt-controlled maze game for Wear OS watches. Roll a ruby marble from the out
 
 The board is drawn in a raised, gold-on-dark 3D style with Jetpack Compose. No game engine and no image assets.
 
+![Round Maze on a watch emulator](docs/screenshot.png)
+
+Tested on a Wear OS emulator. Not yet tried on a physical watch.
+
 ## Controls
 
 | Action | Result |
