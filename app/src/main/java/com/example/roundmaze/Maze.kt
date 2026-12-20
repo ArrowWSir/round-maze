@@ -81,7 +81,7 @@ fun allCells(sectors: List<Int>): List<Cell> =
     listOf(CENTER) + sectors.indices.flatMap { ring -> (0 until sectors[ring]).map { Cell(ring, it) } }
 
 /** [sectors] lists cells per ring, innermost first; each must be a multiple of the one before. */
-fun generateMaze(sectors: List<Int>, random: Random, goal: Cell = CENTER, hasLoops: Boolean = false): Maze {
+fun generateMaze(sectors: List<Int>, random: Random, goal: Cell = CENTER): Maze {
     val passages = allPassages(sectors)
     val neighbours = (passages.map { it.a to it } + passages.map { it.b to it })
         .groupBy({ it.first }, { it.second })
@@ -104,19 +104,8 @@ fun generateMaze(sectors: List<Int>, random: Random, goal: Cell = CENTER, hasLoo
         stack.addLast(next)
     }
 
-    val carved = if (hasLoops) withoutDeadEnds(openings, neighbours, random) else openings
-    val start = farthestFrom(goal, carved)
-    return Maze(sectors, carved, wallsFor(sectors, passages - carved), start, goal)
-}
-
-/** Opens one more wall from every dead end, so there is always another way round. */
-private fun withoutDeadEnds(
-    openings: Set<Passage>,
-    neighbours: Map<Cell, List<Passage>>,
-    random: Random,
-): Set<Passage> = neighbours.keys.shuffled(random).fold(openings) { open, cell ->
-    val all = neighbours.getValue(cell)
-    if (all.count { it in open } > 1) open else open + all.filter { it !in open }.random(random)
+    val start = farthestFrom(goal, openings)
+    return Maze(sectors, openings, wallsFor(sectors, passages - openings), start, goal)
 }
 
 /** The cell with the longest path to [from], so every level starts as far from the hole as possible. */

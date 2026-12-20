@@ -45,7 +45,7 @@ data class Game(
  */
 fun newGame(level: Int, random: Random = Random(level), hunterRandom: Random = Random.Default): Game {
     val isHunted = level >= HUNT_FIRST_LEVEL
-    val maze = generateMaze(sectorsFor(level), random, holeFor(level), hasLoops = isHunted)
+    val maze = generateMaze(sectorsFor(level), random, holeFor(level))
     val hunter = if (isHunted) spawnHunter(maze, hunterRandom) else null
     return Game(level, maze, Marble(maze.cellCentre(maze.start)), hunter = hunter)
 }

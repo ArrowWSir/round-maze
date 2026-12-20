@@ -22,10 +22,10 @@ class HunterTest {
     }
 
     @Test
-    fun huntedMazesHaveNoDeadEnds() {
+    fun huntedMazesHaveDeadEndsAndNoLoops() {
         hunted.forEach { level ->
             val maze = newGame(level).maze
-            allCells(maze.sectors).forEach { assertTrue(maze.neighbours(it).size >= 2) }
+            assertEquals(allCells(maze.sectors).size - 1, maze.openings.size)
         }
     }
 
@@ -36,7 +36,7 @@ class HunterTest {
     }
 
     @Test
-    fun theEnemySpawnsFarAwayAndLeavesAWayToTheHole() {
+    fun theEnemySpawnsFarAwayAndOffTheRouteToTheHole() {
         hunted.forEach { level ->
             repeat(40) { seed ->
                 val game = newGame(level, hunterRandom = Random(seed))

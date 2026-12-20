@@ -51,7 +51,7 @@ private fun Maze.cellAt(point: Vec): Cell {
     return Cell(ring, (turn * sectors[ring]).toInt().coerceAtMost(sectors[ring] - 1))
 }
 
-/** A new enemy somewhere far from the start that still leaves a way round it to the hole. */
+/** A new enemy somewhere far from the start and off the route from there to the hole. */
 fun spawnHunter(maze: Maze, random: Random): Hunter {
     val start = maze.cellCentre(maze.start)
     val open = allCells(maze.sectors).filter { it != maze.goal && it != maze.start }
