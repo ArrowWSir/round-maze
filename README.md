@@ -16,7 +16,7 @@ Tested on a Wear OS emulator. Not yet tried on a physical watch.
 | Tap during play | Treat the current wrist angle as level |
 | Roll into the hole | Unlock the next level, which starts by itself |
 
-The maze is dark: the marble lights only its surroundings, and the light closes in as you near the hole. The hole pulses faintly so you know where to head.
+The maze is dark: the marble lights only its surroundings, and the light closes in as you near the hole. The hole is not marked: you find it by exploring.
 
 There are 30 levels, each with its own maze and hole position. Levels 1-5 have three rings and the rest have four. Your current level is saved.
 

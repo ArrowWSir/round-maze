@@ -116,16 +116,10 @@ fun CacheDrawScope.drawBoard(
             }
         }
         drawCircle(bezel, board.radius * 1.035f, board.centre, alpha = 0.3f, style = Stroke(board.radius * 0.07f))
-        drawBeacon(hole, board.radius * HOLE_RADIUS, pulse)
         drawBallShadow(board.point(position), MARBLE_RADIUS * board.radius, lean)
         val lifted = board.point(position) - Offset(0f, MARBLE_RADIUS * board.radius * 0.45f)
         with(ball) { draw(lifted, marble.velocity, lean) }
     }
-}
-
-/** A faint pulse on the hole so the player knows which way to head in the dark. */
-private fun DrawScope.drawBeacon(hole: Offset, holeRadius: Float, glow: Float) {
-    drawCircle(Gold.copy(alpha = 0.2f + glow * 0.3f), holeRadius * (0.3f + glow * 0.15f), hole)
 }
 
 private fun DrawScope.drawHole(centre: Offset, radius: Float, glow: Float) {
