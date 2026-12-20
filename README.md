@@ -12,6 +12,8 @@ Tested on a Pixel Watch 5.
 
 From level 6 a steel gate stands on the doorway of the hole. Find the key, then touch the gate. From level 11 a pair of glowing cyan portals in two dead ends teleports you between them; step off before using one again.
 
+On levels 16 to 19 patches of the floor are frozen: the ball grips less and keeps sliding.
+
 ## Enemy levels
 
 From level 20 a charcoal ball roams the maze at random. Once your light reveals it, it hunts you along the corridors. Keep it out of your light for 4 seconds and it loses track. It is always much slower than you, and a little faster on each level. If it touches you, the level starts again with the enemy in a new place. The corridors are too narrow to pass it, so do not let it get between you and the hole.

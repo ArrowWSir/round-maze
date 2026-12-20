@@ -68,7 +68,7 @@ data class Frame(val game: Game, val impact: Float)
 
 fun advance(game: Game, tilt: Vec, seconds: Float, random: Random = Random.Default): Frame {
     if (game.won || game.caught) return Frame(game, 0f)
-    val result = step(game.marble, tilt, game.liveMaze.walls, seconds)
+    val result = step(game.marble, tilt, game.liveMaze.walls, seconds) { game.maze.cellAt(it) in game.features.ice }
     val jump = if (game.isPadReady) teleport(game, result.marble) else null
     val marble = jump ?: result.marble
     val hasKey = game.hasKey || game.features.key?.let { isNear(game, marble, it, PICKUP_DISTANCE) } == true

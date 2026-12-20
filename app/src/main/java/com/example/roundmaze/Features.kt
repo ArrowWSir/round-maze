@@ -1,7 +1,15 @@
 package com.example.roundmaze
 
+import kotlin.random.Random
+
 const val GATE_FIRST_LEVEL = 6
 const val TELEPORT_FIRST_LEVEL = 11
+const val ICE_FIRST_LEVEL = 16
+const val ICE_LAST_LEVEL = 19
+
+// Some ice lies on the way to the hole, so it cannot simply be avoided.
+private const val ICE_CELLS_ON_ROUTE = 4
+private const val ICE_CELLS_ELSEWHERE = 5
 
 /**
  * The extras of one level. [shutMaze] is the maze as it is while the gate is
@@ -13,6 +21,7 @@ data class Features(
     val gateWall: Wall? = null,
     val shutMaze: Maze? = null,
     val pads: Pair<Cell, Cell>? = null,
+    val ice: Set<Cell> = emptySet(),
 )
 
 /** Path length from [from] to every cell it can reach. */
@@ -50,7 +59,17 @@ private fun padsFor(maze: Maze, shut: Maze, taken: Set<Cell>): Pair<Cell, Cell>?
         ?.first
 }
 
-/** The gate, key and teleports for [level]; the same every time the level is played. */
+/** Frozen cells, never under the start, the hole, the key or a teleport. */
+private fun iceFor(level: Int, maze: Maze, route: List<Cell>, features: Features): Set<Cell> {
+    if (level !in ICE_FIRST_LEVEL..ICE_LAST_LEVEL) return emptySet()
+    val taken = setOfNotNull(CENTER, maze.start, maze.goal, features.key) + features.pads?.toList().orEmpty()
+    val random = Random(level)
+    val (onRoute, elsewhere) = allCells(maze.sectors).filter { it !in taken }.partition { it in route }
+    return (onRoute.shuffled(random).take(ICE_CELLS_ON_ROUTE) + elsewhere.shuffled(random).take(ICE_CELLS_ELSEWHERE))
+        .toSet()
+}
+
+/** The gate, key, teleports and ice for [level]; the same every time the level is played. */
 fun featuresFor(level: Int, maze: Maze): Features {
     if (level < GATE_FIRST_LEVEL) return Features()
     val route = maze.route(maze.start, maze.goal)
@@ -61,7 +80,8 @@ fun featuresFor(level: Int, maze: Maze): Features {
         .asReversed()
         .asSequence()
         .mapNotNull { (from, to) -> gateAt(maze, from, to, route.toSet(), wantsPads) }
-    return options.firstOrNull { !wantsPads || it.pads != null } ?: options.firstOrNull() ?: Features()
+    val features = options.firstOrNull { !wantsPads || it.pads != null } ?: options.firstOrNull() ?: Features()
+    return features.copy(ice = iceFor(level, maze, route, features))
 }
 
 private fun gateAt(maze: Maze, from: Cell, to: Cell, route: Set<Cell>, wantsPads: Boolean): Features? {

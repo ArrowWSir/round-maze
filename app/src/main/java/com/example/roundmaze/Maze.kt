@@ -71,6 +71,15 @@ data class Maze(
     /** Cells reachable from [cell] in one step. */
     fun neighbours(cell: Cell): List<Cell> = links[cell].orEmpty()
 
+    /** The cell that [position] lies in. */
+    fun cellAt(position: Vec): Cell {
+        val radius = position.length()
+        if (radius < HUB_RADIUS) return CENTER
+        val ring = ((radius - HUB_RADIUS) / ringWidth).toInt().coerceAtMost(sectors.lastIndex)
+        val angle = atan2(position.y, position.x).mod(TAU)
+        return Cell(ring, (angle / TAU * sectors[ring]).toInt().coerceAtMost(sectors[ring] - 1))
+    }
+
     fun cellCentre(cell: Cell): Vec = if (cell == CENTER) Vec(0f, 0f) else polar(
         HUB_RADIUS + (cell.ring + 0.5f) * ringWidth,
         (cell.sector + 0.5f) * TAU / sectors[cell.ring],

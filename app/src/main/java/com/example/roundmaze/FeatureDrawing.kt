@@ -13,9 +13,23 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 private val Cyan = Color(0xFF2FE6FF)
 private val CyanPale = Color(0xFFD6FBFF)
 private val PortalDeep = Color(0xFF04303D)
+private val Frost = Color(0xFF86CBFF)
 private val KeyGold = Color(0xFFFFD873)
 private val GateBase = Color(0xFF10151E)
 private val GateSteel = Color(0xFFD5DEEA)
+
+/** A frosted patch of floor with a few glints. [glints] are the middles of its cells. */
+fun DrawScope.drawIce(patches: Path, glints: List<Offset>, size: Float) {
+    drawPath(patches, Frost.copy(alpha = 0.48f))
+    drawPath(patches, Color.White.copy(alpha = 0.45f), style = Stroke(size * 0.12f))
+    glints.forEach { centre ->
+        listOf(Offset(-0.5f, -0.1f) to 0.9f, Offset(0.1f, 0.45f) to 0.5f).forEach { (from, length) ->
+            val start = centre + from * size
+            val end = start + Offset(size * length, -size * length * 0.7f)
+            drawLine(Color.White.copy(alpha = 0.75f), start, end, size * 0.12f, StrokeCap.Round)
+        }
+    }
+}
 
 /**
  * A cyan portal: a breathing halo, ripples falling inwards and arcs spinning

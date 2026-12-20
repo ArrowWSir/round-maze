@@ -55,6 +55,17 @@ private fun Board.wallPath(walls: List<Wall>) = Path().apply {
     }
 }
 
+private fun Board.cellsPath(maze: Maze, cells: Set<Cell>) = Path().apply {
+    cells.forEach { cell ->
+        val inner = HUB_RADIUS + cell.ring * maze.ringWidth
+        val sweep = 360f / maze.sectors[cell.ring]
+        val from = cell.sector * sweep
+        arcTo(circle(inner + maze.ringWidth), from, sweep, forceMoveTo = true)
+        arcTo(circle(inner), from + sweep, -sweep, forceMoveTo = false)
+        close()
+    }
+}
+
 /** Builds paths and brushes once per maze; the returned draw block runs every frame. */
 fun CacheDrawScope.drawBoard(
     maze: Maze,
@@ -103,6 +114,8 @@ fun CacheDrawScope.drawBoard(
     val pads = features.pads?.toList().orEmpty().map { board.point(maze.cellCentre(it)) }
     val key = features.key?.let { board.point(maze.cellCentre(it)) }
     val ballSize = MARBLE_RADIUS * board.radius
+    val ice = board.cellsPath(maze, features.ice)
+    val glints = features.ice.map { board.point(maze.cellCentre(it)) }
     val floorArea = Path().apply { addOval(board.circle(1f)) }
 
     return onDrawBehind {
@@ -112,6 +125,7 @@ fun CacheDrawScope.drawBoard(
         val fromCentre = board.point(position) - board.centre
         val pulse = glow()
         drawCircle(floor, board.radius, board.centre)
+        drawIce(ice, glints, ballSize)
         drawHole(hole, board.radius * HOLE_RADIUS, pulse)
         drawWalls(board, walls, wallWidth, wallTop, lean)
         val reach = lanternRadius((position - game().hole).length())
