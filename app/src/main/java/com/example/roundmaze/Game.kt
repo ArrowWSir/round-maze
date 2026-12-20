@@ -14,6 +14,8 @@ private const val LIGHT_FAR = 0.52f
 private const val FULL_LIGHT_DISTANCE = 1.2f
 // How far into the light something has to be before the player can really make it out.
 private const val SIGHT = 0.75f
+// How long the enemy keeps hunting after the player last saw it.
+const val GIVE_UP_SECONDS = 4f
 
 /** The light reach (fraction of the board radius): it closes in as the marble nears the hole. */
 fun lanternRadius(distanceToHole: Float) =
@@ -67,13 +69,16 @@ fun advance(game: Game, tilt: Vec, seconds: Float, random: Random = Random.Defau
     return Frame(next, result.impact)
 }
 
-/** The enemy roams until the player sees it, then it never stops coming. */
+/** The enemy roams until the player sees it, and hunts until it has been out of sight too long. */
 private fun hunt(game: Game, hunter: Hunter, marble: Marble, seconds: Float, random: Random): Hunter {
     val sight = lanternRadius((marble.position - game.hole).length()) * SIGHT
-    val isAwake = hunter.isAwake || (marble.position - hunter.position).length() < sight
+    val isSeen = (marble.position - hunter.position).length() < sight
+    val unseenFor = if (isSeen) 0f else hunter.unseenFor + seconds
+    val isAwake = isSeen || (hunter.isAwake && unseenFor < GIVE_UP_SECONDS)
+    val updated = hunter.copy(isAwake = isAwake, unseenFor = unseenFor)
     val distance = hunterSpeed(game.level) * seconds
-    if (!isAwake) return hunter.wander(game.maze, distance, random)
-    return hunter.copy(isAwake = true).chase(game.maze, marble.position, distance)
+    if (!isAwake) return updated.wander(game.maze, distance, random)
+    return updated.chase(game.maze, marble.position, distance)
 }
 
 /**

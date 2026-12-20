@@ -98,7 +98,41 @@ class HunterTest {
                 frames++
             }
             assertTrue("level $level never caught", caught)
+
+            // Giving up right after a chase must not send it through a wall either.
+            val random = Random(level)
+            repeat(2000) {
+                hunter = hunter.wander(start.maze, hunterSpeed(level) / 60f, random)
+                start.maze.walls.forEach { wall ->
+                    val gap = (hunter.position - wall.closestPoint(hunter.position)).length()
+                    assertTrue("level $level gap $gap", gap > MARBLE_RADIUS + WALL_HALF_WIDTH - 0.004f)
+                }
+            }
         }
+    }
+
+    @Test
+    fun theEnemyGivesUpOnceOutOfSightLongEnough() {
+        val game = newGame(HUNT_FIRST_LEVEL, hunterRandom = Random(1))
+        val far = requireNotNull(game.hunter).copy(isAwake = true)
+        fun after(unseenFor: Float) =
+            advance(game.copy(hunter = far.copy(unseenFor = unseenFor)), Vec(0f, 0f), 0.05f).game.hunter
+
+        assertEquals(true, after(1f)?.isAwake)
+        assertEquals(false, after(GIVE_UP_SECONDS)?.isAwake)
+    }
+
+    @Test
+    fun seeingTheEnemyAgainRestartsItsMemory() {
+        val game = newGame(HUNT_FIRST_LEVEL, hunterRandom = Random(1))
+        val beside = game.marble.position + Vec(0.12f, 0f)
+        val hunter = requireNotNull(game.hunter).copy(
+            at = Polar(beside.length(), kotlin.math.atan2(beside.y, beside.x)),
+            unseenFor = 3f,
+        )
+        val seen = advance(game.copy(hunter = hunter), Vec(0f, 0f), 0.01f).game.hunter
+        assertEquals(true, seen?.isAwake)
+        assertEquals(0f, seen?.unseenFor)
     }
 
     @Test

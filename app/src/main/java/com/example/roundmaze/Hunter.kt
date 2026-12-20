@@ -7,8 +7,8 @@ import kotlin.math.sign
 import kotlin.random.Random
 
 const val HUNT_FIRST_LEVEL = 20
-private const val SLOWEST = 0.13f
-private const val SPEED_PER_LEVEL = 0.012f
+private const val SLOWEST = 0.17f
+private const val SPEED_PER_LEVEL = 0.014f
 private const val SPAWN_DISTANCE = 0.65f
 private const val CATCH_DISTANCE = MARBLE_RADIUS * 1.85f
 private const val TAU = (2 * PI).toFloat()
@@ -31,6 +31,7 @@ data class Hunter(
     val route: List<Polar> = emptyList(),
     val isAwake: Boolean = false,
     val previous: Cell = cell,
+    val unseenFor: Float = 0f,
 ) {
     val position: Vec get() = at.toVec()
 }
@@ -122,7 +123,9 @@ fun Hunter.chase(maze: Maze, target: Vec, distance: Float) = follow(distance) { 
 fun Hunter.wander(maze: Maze, distance: Float, random: Random) = follow(distance) { hunter ->
     val ways = maze.neighbours(hunter.cell)
     val next = ways.filter { it != hunter.previous }.ifEmpty { ways }.random(random)
-    hunter.copy(cell = next, previous = hunter.cell, route = maze.waypoints(hunter.cell, next))
+    // Back to the middle first: after a chase it may be off centre.
+    val route = listOf(maze.polarCentre(hunter.cell)) + maze.waypoints(hunter.cell, next)
+    hunter.copy(cell = next, previous = hunter.cell, route = route)
 }
 
 /** Moves along the route, asking [plan] for more whenever it runs out. */
