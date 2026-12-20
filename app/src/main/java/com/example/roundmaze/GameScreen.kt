@@ -1,5 +1,6 @@
 package com.example.roundmaze
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -124,7 +125,14 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
         }
     }
 
-    val glow = rememberInfiniteTransition(label = "goal").animateFloat(
+    val loops = rememberInfiniteTransition(label = "board")
+    val swirl = loops.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
+        label = "swirl",
+    )
+    val glow = loops.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
@@ -157,7 +165,7 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                     rotationX = -tilt.y * PERSPECTIVE_DEGREES
                     rotationY = tilt.x * PERSPECTIVE_DEGREES
                 }
-                .drawWithCache { drawBoard(maze, features, { game }, { tilt }, { glow.value }) },
+                .drawWithCache { drawBoard(maze, features, { game }, { tilt }, { glow.value }, { swirl.value }) },
         )
         if (game.won) WinCard(game.level, game.seconds)
         if (game.caught) CaughtCard(game.level)

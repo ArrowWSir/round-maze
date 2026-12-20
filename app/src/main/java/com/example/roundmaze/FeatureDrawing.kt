@@ -10,33 +10,53 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-private val Amethyst = Color(0xFFB48CFF)
+private val Cyan = Color(0xFF2FE6FF)
+private val CyanPale = Color(0xFFD6FBFF)
+private val PortalDeep = Color(0xFF04303D)
 private val KeyGold = Color(0xFFFFD873)
 private val GateBase = Color(0xFF10151E)
 private val GateSteel = Color(0xFFD5DEEA)
 
-/** A violet ring with two arcs turning inside it. */
-fun DrawScope.drawPad(centre: Offset, radius: Float, pulse: Float) {
+/**
+ * A cyan portal: a breathing halo, ripples falling inwards and arcs spinning
+ * against each other. [swirl] runs from 0 to 1 and starts over.
+ */
+fun DrawScope.drawPad(centre: Offset, radius: Float, pulse: Float, swirl: Float) {
+    val halo = radius * (1.9f + 0.4f * pulse)
     drawCircle(
         Brush.radialGradient(
-            listOf(Amethyst.copy(alpha = 0.6f), Color.Transparent),
+            listOf(Cyan.copy(alpha = 0.6f + 0.25f * pulse), Color.Transparent),
             center = centre,
-            radius = radius * 1.5f,
+            radius = halo,
         ),
-        radius * 1.5f,
+        halo,
         centre,
     )
-    drawCircle(Amethyst, radius, centre, style = Stroke(radius * 0.18f))
-    val inner = Rect(centre, radius * 0.55f)
+    drawCircle(
+        Brush.radialGradient(listOf(CyanPale, Cyan.copy(alpha = 0.7f), PortalDeep), center = centre, radius = radius),
+        radius,
+        centre,
+    )
+    // Two ripples half a turn apart, each fading in at the rim and out at the middle.
+    listOf(0f, 0.5f).forEach {
+        val t = (swirl + it) % 1f
+        drawCircle(CyanPale.copy(alpha = 4f * t * (1f - t)), radius * (1f - 0.8f * t), centre, style = Stroke(radius * 0.12f))
+    }
+    drawArcPair(centre, radius * 1.12f, swirl * 360f, Cyan, radius * 0.2f)
+    drawArcPair(centre, radius * 0.62f, -swirl * 720f, Color.White, radius * 0.15f)
+}
+
+private fun DrawScope.drawArcPair(centre: Offset, radius: Float, angle: Float, color: Color, width: Float) {
+    val bounds = Rect(centre, radius)
     listOf(0f, 180f).forEach {
         drawArc(
-            Color.White.copy(alpha = 0.85f),
-            startAngle = it + pulse * 180f,
+            color,
+            startAngle = angle + it,
             sweepAngle = 100f,
             useCenter = false,
-            topLeft = inner.topLeft,
-            size = inner.size,
-            style = Stroke(radius * 0.16f, cap = StrokeCap.Round),
+            topLeft = bounds.topLeft,
+            size = bounds.size,
+            style = Stroke(width, cap = StrokeCap.Round),
         )
     }
 }

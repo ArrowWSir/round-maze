@@ -20,6 +20,7 @@ import kotlin.math.PI
 private const val BOARD_SCALE = 0.93f
 private const val WALL_HEIGHT = 0.045f
 private const val EXTRUSION_LAYERS = 8
+private const val PAD_RADIUS = 0.055f
 
 private val FloorLight = Color(0xFF1D3552)
 private val FloorDark = Color(0xFF060A14)
@@ -61,6 +62,7 @@ fun CacheDrawScope.drawBoard(
     game: () -> Game,
     tilt: () -> Vec,
     glow: () -> Float,
+    swirl: () -> Float,
 ): DrawResult {
     val board = Board(Offset(size.width / 2, size.height / 2), size.minDimension / 2 * BOARD_SCALE)
     val walls = board.wallPath(maze.walls)
@@ -114,7 +116,7 @@ fun CacheDrawScope.drawBoard(
         drawWalls(board, walls, wallWidth, wallTop, lean)
         val reach = lanternRadius((position - game().hole).length())
         // Everything below is drawn before the darkness, so only the light reveals it.
-        pads.forEach { drawPad(it, board.radius * HOLE_RADIUS, pulse) }
+        pads.forEach { drawPad(it, board.radius * PAD_RADIUS, pulse, swirl()) }
         if (gate != null && !game().isGateOpen) {
             translate(0f, -WALL_HEIGHT * board.radius) { drawGate(gate, wallWidth) }
         }
