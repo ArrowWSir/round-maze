@@ -3,9 +3,6 @@ package com.example.roundmaze
 const val GATE_FIRST_LEVEL = 6
 const val TELEPORT_FIRST_LEVEL = 11
 
-/** Where along the way to the hole the gate is preferably put (0 = start, 1 = hole). */
-private const val GATE_POSITION = 0.65f
-
 /**
  * The extras of one level. [shutMaze] is the maze as it is while the gate is
  * locked: one opening fewer and one wall more.
@@ -57,14 +54,13 @@ private fun padsFor(maze: Maze, shut: Maze, taken: Set<Cell>): Pair<Cell, Cell>?
 fun featuresFor(level: Int, maze: Maze): Features {
     if (level < GATE_FIRST_LEVEL) return Features()
     val route = maze.route(maze.start, maze.goal)
-    val preferred = (route.size - 1) * GATE_POSITION
     val wantsPads = level >= TELEPORT_FIRST_LEVEL
 
+    // Nearest the hole first: the gate belongs on the doorway of the hole.
     val options = route.zipWithNext()
-        .withIndex()
-        .sortedBy { kotlin.math.abs(it.index - preferred) }
+        .asReversed()
         .asSequence()
-        .mapNotNull { (_, step) -> gateAt(maze, step.first, step.second, route.toSet(), wantsPads) }
+        .mapNotNull { (from, to) -> gateAt(maze, from, to, route.toSet(), wantsPads) }
     return options.firstOrNull { !wantsPads || it.pads != null } ?: options.firstOrNull() ?: Features()
 }
 
@@ -75,11 +71,18 @@ private fun gateAt(maze: Maze, from: Cell, to: Cell, route: Set<Cell>, wantsPads
 
     // Hide the key off the direct route, preferably at the end of a side branch.
     val reachable = shut.distancesFrom(maze.start)
-    val spots = reachable.keys.filter { it != maze.start && it != maze.goal && it !in route }
-    val key = spots.filter { maze.neighbours(it).size == 1 }.ifEmpty { spots }
-        .maxByOrNull { reachable.getValue(it) }
-        ?: return null
+    val spots = reachable.keys
+        .filter { it != maze.start && it != maze.goal && it !in route }
+        .sortedWith(
+            compareByDescending<Cell> { maze.neighbours(it).size == 1 }.thenByDescending { reachable.getValue(it) },
+        )
 
-    val pads = if (wantsPads) padsFor(maze, shut, setOf(maze.start, maze.goal, key)) else null
+    // Where dead ends are scarce the key gives one up, so the teleports still fit.
+    val choices = spots.asSequence().map { key ->
+        key to if (wantsPads) padsFor(maze, shut, setOf(maze.start, maze.goal, key)) else null
+    }
+    val (key, pads) = choices.firstOrNull { !wantsPads || it.second != null }
+        ?: choices.firstOrNull()
+        ?: return null
     return Features(key, gate, wall, shut, pads)
 }

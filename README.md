@@ -10,7 +10,7 @@ Tested on a Pixel Watch 5.
 
 ## Gates and teleports
 
-From level 6 a steel gate blocks the way to the hole. Find the key, then touch the gate. From level 11 a pair of glowing cyan portals in two dead ends teleports you between them; step off before using one again.
+From level 6 a steel gate stands on the doorway of the hole. Find the key, then touch the gate. From level 11 a pair of glowing cyan portals in two dead ends teleports you between them; step off before using one again.
 
 ## Enemy levels
 

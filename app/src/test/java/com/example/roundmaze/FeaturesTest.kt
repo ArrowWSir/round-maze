@@ -44,6 +44,15 @@ class FeaturesTest {
     }
 
     @Test
+    fun theGateStandsOnTheDoorwayOfTheHole() {
+        gated.forEach { level ->
+            val game = newGame(level)
+            val gate = requireNotNull(game.features.gate) { "level $level has no gate" }
+            assertTrue("level $level gate is away from the hole", game.maze.goal in listOf(gate.a, gate.b))
+        }
+    }
+
+    @Test
     fun teleportsSitInDeadEndsOnOneSideOfTheGate() {
         warped.forEach { level ->
             val game = newGame(level)
