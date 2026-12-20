@@ -4,21 +4,24 @@ A tilt-controlled maze game for Wear OS watches. Roll a drop of mercury through 
 
 The board is drawn in a raised, gold-on-dark 3D style with Jetpack Compose. No game engine and no image assets.
 
-![Round Maze on a watch emulator](docs/screenshot.png)
+![Round Maze menu on a Pixel Watch 5](docs/screenshot.png)
 
-Tested on a Wear OS emulator. Not yet tried on a physical watch.
+Tested on a Pixel Watch 5.
 
 ## Controls
 
 | Action | Result |
 |---|---|
+| New Game (menu) | Start at level 1; unlocked levels and best times are kept |
+| Levels (menu) | Pick any unlocked level and see your best time |
+| Swipe back | Return to the menu |
 | Tilt your wrist | Roll the marble |
 | Tap during play | Treat the current wrist angle as level |
 | Roll into the hole | Unlock the next level, which starts by itself |
 
 The maze is dark: the marble lights only its surroundings, and the light closes in as you near the hole. The hole is not marked: you find it by exploring.
 
-There are 30 levels, each with its own maze and hole position. Levels 1-5 have three rings and the rest have four. Your current level is saved.
+There are 30 levels, each with its own maze and hole position. Levels 1-5 have three rings and the rest have four. Finishing a level unlocks the next, and your best time per level is saved.
 
 The watch vibrates when the marble hits a wall and when you win.
 

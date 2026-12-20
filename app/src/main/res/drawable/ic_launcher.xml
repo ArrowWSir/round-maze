@@ -1,17 +1,35 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="#0D1A2E"
+        android:fillColor="#060A14"
         android:pathData="M24,0a24,24 0 1,0 0.01,0z" />
     <path
         android:pathData="M24,6a18,18 0 1,1 -12,4.6 M24,13a11,11 0 1,0 9,4.7"
         android:strokeWidth="3"
         android:strokeColor="#D9AE52"
         android:strokeLineCap="round" />
+    <!-- The mercury ball, shaded like the one in the game. -->
+    <path android:pathData="M24,17.5a6.5,6.5 0 1,0 0.01,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="22"
+                android:centerY="21.4"
+                android:gradientRadius="10.7">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.16" android:color="#FFEFF4F8" />
+                <item android:offset="0.42" android:color="#FFA9B6C4" />
+                <item android:offset="0.64" android:color="#FF434E5E" />
+                <item android:offset="0.82" android:color="#FF161D27" />
+                <item android:offset="1" android:color="#FF6D7987" />
+            </gradient>
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#D81E46"
-        android:pathData="M24,19a5,5 0 1,0 0.01,0z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M21.6,20.4a1.5,1.1 0 1,0 0.01,0z" />
 </vector>

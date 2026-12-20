@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -42,10 +44,15 @@ private const val BUMP_GAP_NANOS = 120_000_000L
 private const val WIN_PAUSE_MILLIS = 2_500L
 
 @Composable
-fun GameScreen() {
+fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll: () -> Unit) {
     val context = LocalContext.current
-    val progress = remember(context) { Progress(context) }
-    var game by remember { mutableStateOf(newGame(progress.unlockedLevel())) }
+    var game by remember { mutableStateOf(newGame(startLevel)) }
+    val view = LocalView.current
+    // Tilting does not count as input, so stop the screen timing out while playing.
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
     var neutral by remember { mutableStateOf<Vec?>(null) }
     var tilt by remember { mutableStateOf(Vec(0f, 0f)) }
     val gravity = rememberGravity()
@@ -77,14 +84,18 @@ fun GameScreen() {
     }
 
     fun startNextLevel() {
-        game = newGame(nextLevel(game.level))
+        if (game.level >= TOTAL_LEVELS) {
+            onFinishedAll()
+            return
+        }
+        game = newGame(game.level + 1)
         neutral = null
     }
 
     // Reaching the hole unlocks the next level, which then starts by itself.
     LaunchedEffect(game.won) {
         if (game.won) {
-            progress.unlock(nextLevel(game.level))
+            onCompleted(game.level, game.seconds)
             delay(WIN_PAUSE_MILLIS)
             startNextLevel()
         }

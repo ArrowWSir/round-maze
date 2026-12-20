@@ -44,12 +44,6 @@ class GameTest {
     }
 
     @Test
-    fun theLastLevelLoopsBackToTheFirst() {
-        assertEquals(1, nextLevel(TOTAL_LEVELS))
-        assertEquals(2, nextLevel(1))
-    }
-
-    @Test
     fun aWonGameStopsMoving() {
         val game = newGame(1, Random(1)).copy(won = true)
         assertSame(game, advance(game, Vec(1f, 1f), 0.016f).game)

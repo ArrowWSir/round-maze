@@ -25,8 +25,6 @@ fun holeFor(level: Int): Cell {
     return cells[(level - 1) % cells.size]
 }
 
-fun nextLevel(level: Int) = if (level >= TOTAL_LEVELS) 1 else level + 1
-
 data class Game(
     val level: Int,
     val maze: Maze,
