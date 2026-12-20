@@ -57,6 +57,7 @@ private fun Board.wallPath(walls: List<Wall>) = Path().apply {
 /** Builds paths and brushes once per maze; the returned draw block runs every frame. */
 fun CacheDrawScope.drawBoard(
     maze: Maze,
+    features: Features,
     game: () -> Game,
     tilt: () -> Vec,
     glow: () -> Float,
@@ -96,6 +97,10 @@ fun CacheDrawScope.drawBoard(
     )
     val ball = MercuryBall(board.centre, MARBLE_RADIUS * board.radius)
     val enemy = CharcoalBall(board.centre, MARBLE_RADIUS * board.radius)
+    val gate = features.gateWall?.let { board.wallPath(listOf(it)) }
+    val pads = features.pads?.toList().orEmpty().map { board.point(maze.cellCentre(it)) }
+    val key = features.key?.let { board.point(maze.cellCentre(it)) }
+    val ballSize = MARBLE_RADIUS * board.radius
     val floorArea = Path().apply { addOval(board.circle(1f)) }
 
     return onDrawBehind {
@@ -108,7 +113,12 @@ fun CacheDrawScope.drawBoard(
         drawHole(hole, board.radius * HOLE_RADIUS, pulse)
         drawWalls(board, walls, wallWidth, wallTop, lean)
         val reach = lanternRadius((position - game().hole).length())
-        // Drawn before the darkness, so it is only visible inside the light.
+        // Everything below is drawn before the darkness, so only the light reveals it.
+        pads.forEach { drawPad(it, board.radius * HOLE_RADIUS, pulse) }
+        if (gate != null && !game().isGateOpen) {
+            translate(0f, -WALL_HEIGHT * board.radius) { drawGate(gate, wallWidth) }
+        }
+        if (key != null && !game().hasKey) drawKey(key, ballSize * 0.9f)
         game().hunter?.let { hunter ->
             val ground = board.point(hunter.position)
             drawBallShadow(ground, MARBLE_RADIUS * board.radius, lean)
@@ -127,6 +137,8 @@ fun CacheDrawScope.drawBoard(
         drawBallShadow(board.point(position), MARBLE_RADIUS * board.radius, lean)
         val lifted = board.point(position) - Offset(0f, MARBLE_RADIUS * board.radius * 0.45f)
         with(ball) { draw(lifted, marble.velocity, lean) }
+        // The key rides above the ball until it has been used.
+        if (game().hasKey && !game().isGateOpen) drawKey(lifted - Offset(0f, ballSize * 2.1f), ballSize * 0.6f)
     }
 }
 

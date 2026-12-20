@@ -132,16 +132,17 @@ private fun allPassages(sectors: List<Int>): Set<Passage> = sectors.indices.flat
     }
 }.toSet()
 
-private fun wallsFor(sectors: List<Int>, closed: Set<Passage>): List<Wall> {
+fun wallFor(sectors: List<Int>, passage: Passage): Wall {
+    val (a, b) = passage
     val width = (1f - HUB_RADIUS) / sectors.size
-    val inner = closed.map { (a, b) ->
-        val step = TAU / sectors[a.ring]
-        val innerRadius = HUB_RADIUS + a.ring * width
-        if (b.ring == a.ring) {
-            Wall.Radial((a.sector + 1) * step, innerRadius, innerRadius + width)
-        } else {
-            Wall.Arc(innerRadius, a.sector * step, (a.sector + 1) * step)
-        }
+    val step = TAU / sectors[a.ring]
+    val innerRadius = HUB_RADIUS + a.ring * width
+    return if (b.ring == a.ring) {
+        Wall.Radial((a.sector + 1) * step, innerRadius, innerRadius + width)
+    } else {
+        Wall.Arc(innerRadius, a.sector * step, (a.sector + 1) * step)
     }
-    return inner + Wall.Arc(1f, 0f, TAU)
 }
+
+private fun wallsFor(sectors: List<Int>, closed: Set<Passage>): List<Wall> =
+    closed.map { wallFor(sectors, it) } + Wall.Arc(1f, 0f, TAU)

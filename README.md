@@ -8,6 +8,10 @@ The board is drawn in a raised, gold-on-dark 3D style with Jetpack Compose. No g
 
 Tested on a Pixel Watch 5.
 
+## Gates and teleports
+
+From level 6 a steel gate blocks the way to the hole. Find the key, then touch the gate. From level 11 a pair of violet pads in two dead ends teleports you between them; step off before using one again.
+
 ## Enemy levels
 
 From level 20 a charcoal ball roams the maze at random. Once your light reveals it, it hunts you along the corridors. Keep it out of your light for 4 seconds and it loses track. It is always much slower than you, and a little faster on each level. If it touches you, the level starts again with the enemy in a new place. The corridors are too narrow to pass it, so do not let it get between you and the hole.
@@ -53,6 +57,7 @@ Requires Wear OS 3 (API 30) or later.
 |---|---|
 | `Maze.kt` | Circular maze generation and wall geometry |
 | `Physics.kt` | Marble movement and wall collisions |
+| `Features.kt` | Placement of gates, keys and teleports |
 | `Hunter.kt` | Enemy movement and spawning |
 | `Game.kt` | Game state and tilt mapping |
 | `BoardRenderer.kt` | 3D-style drawing |

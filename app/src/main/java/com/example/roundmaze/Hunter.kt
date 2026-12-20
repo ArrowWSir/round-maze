@@ -53,11 +53,14 @@ private fun Maze.cellAt(point: Vec): Cell {
 }
 
 /** A new enemy somewhere far from the start and off the route from there to the hole. */
-fun spawnHunter(maze: Maze, random: Random): Hunter {
+fun spawnHunter(maze: Maze, random: Random, key: Cell? = null): Hunter {
     val start = maze.cellCentre(maze.start)
-    val open = allCells(maze.sectors).filter { it != maze.goal && it != maze.start }
+    val open = allCells(maze.sectors).filter { it != maze.goal && it != maze.start && it != key }
+    val needed = listOfNotNull(maze.goal, key)
     fun distance(cell: Cell) = (maze.cellCentre(cell) - start).length()
-    val fair = open.filter { distance(it) > SPAWN_DISTANCE && maze.pathExists(maze.start, maze.goal, it) }
+    val fair = open.filter { cell ->
+        distance(cell) > SPAWN_DISTANCE && needed.all { maze.pathExists(maze.start, it, cell) }
+    }
     val cell = if (fair.isEmpty()) open.maxBy { distance(it) } else fair.random(random)
     return Hunter(cell, maze.polarCentre(cell))
 }
@@ -122,7 +125,8 @@ fun Hunter.chase(maze: Maze, target: Vec, distance: Float) = follow(distance) { 
 /** Roams [distance] through the maze, turning back only when there is no other way. */
 fun Hunter.wander(maze: Maze, distance: Float, random: Random) = follow(distance) { hunter ->
     val ways = maze.neighbours(hunter.cell)
-    val next = ways.filter { it != hunter.previous }.ifEmpty { ways }.random(random)
+    // A locked gate can seal the enemy into a single cell; then it just waits there.
+    val next = ways.filter { it != hunter.previous }.ifEmpty { ways }.randomOrNull(random) ?: hunter.cell
     // Back to the middle first: after a chase it may be off centre.
     val route = listOf(maze.polarCentre(hunter.cell)) + maze.waypoints(hunter.cell, next)
     hunter.copy(cell = next, previous = hunter.cell, route = route)

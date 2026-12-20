@@ -48,5 +48,11 @@ class Haptics(context: Context) {
 
     fun caught() = vibrator.vibrate(VibrationEffect.createOneShot(450, VibrationEffect.DEFAULT_AMPLITUDE))
 
+    fun key() = vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK))
+
+    fun gate() = vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
+
+    fun teleport() = vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 30, 40, 30, 40, 30), -1))
+
     fun win() = vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60, 80, 160), -1))
 }

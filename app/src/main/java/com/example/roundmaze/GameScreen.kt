@@ -78,6 +78,12 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                     haptics.caught()
                 } else if (frame.game.hunter?.isAwake == true && game.hunter?.isAwake == false) {
                     haptics.spotted()
+                } else if (frame.game.hasKey && !game.hasKey) {
+                    haptics.key()
+                } else if (frame.game.isGateOpen && !game.isGateOpen) {
+                    haptics.gate()
+                } else if (!frame.game.isPadReady && game.isPadReady) {
+                    haptics.teleport()
                 } else if (frame.impact > BUMP_SPEED && now - lastBump > BUMP_GAP_NANOS) {
                     haptics.bump()
                     lastBump = now
@@ -125,6 +131,7 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
         label = "glow",
     )
     val maze = game.maze
+    val features = game.features
 
     Box(
         modifier = Modifier
@@ -150,7 +157,7 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                     rotationX = -tilt.y * PERSPECTIVE_DEGREES
                     rotationY = tilt.x * PERSPECTIVE_DEGREES
                 }
-                .drawWithCache { drawBoard(maze, { game }, { tilt }, { glow.value }) },
+                .drawWithCache { drawBoard(maze, features, { game }, { tilt }, { glow.value }) },
         )
         if (game.won) WinCard(game.level, game.seconds)
         if (game.caught) CaughtCard(game.level)

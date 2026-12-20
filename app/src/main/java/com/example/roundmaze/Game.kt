@@ -14,6 +14,9 @@ private const val LIGHT_FAR = 0.52f
 private const val FULL_LIGHT_DISTANCE = 1.2f
 // How far into the light something has to be before the player can really make it out.
 private const val SIGHT = 0.75f
+private const val PICKUP_DISTANCE = 0.085f
+// Slack so that resting against the gate counts as touching it.
+private const val TOUCH_SLACK = 0.012f
 // How long the enemy keeps hunting after the player last saw it.
 const val GIVE_UP_SECONDS = 4f
 
@@ -37,7 +40,15 @@ data class Game(
     val won: Boolean = false,
     val hunter: Hunter? = null,
     val caught: Boolean = false,
+    val features: Features = Features(),
+    val hasKey: Boolean = false,
+    val isGateOpen: Boolean = false,
+    // False right after a jump, until the marble has left both pads.
+    val isPadReady: Boolean = true,
 ) {
+    /** The maze as it currently is: with the gate shut until it has been opened. */
+    val liveMaze: Maze get() = features.shutMaze?.takeUnless { isGateOpen } ?: maze
+
     val hole: Vec get() = maze.cellCentre(maze.goal)
 }
 
@@ -48,25 +59,55 @@ data class Game(
 fun newGame(level: Int, random: Random = Random(level), hunterRandom: Random = Random.Default): Game {
     val isHunted = level >= HUNT_FIRST_LEVEL
     val maze = generateMaze(sectorsFor(level), random, holeFor(level))
-    val hunter = if (isHunted) spawnHunter(maze, hunterRandom) else null
-    return Game(level, maze, Marble(maze.cellCentre(maze.start)), hunter = hunter)
+    val features = featuresFor(level, maze)
+    val hunter = if (isHunted) spawnHunter(maze, hunterRandom, features.key) else null
+    return Game(level, maze, Marble(maze.cellCentre(maze.start)), hunter = hunter, features = features)
 }
 
 data class Frame(val game: Game, val impact: Float)
 
 fun advance(game: Game, tilt: Vec, seconds: Float, random: Random = Random.Default): Frame {
     if (game.won || game.caught) return Frame(game, 0f)
-    val result = step(game.marble, tilt, game.maze.walls, seconds)
-    val won = isAtGoal(result.marble, game.hole)
-    val hunter = game.hunter?.let { hunt(game, it, result.marble, seconds, random) }
+    val result = step(game.marble, tilt, game.liveMaze.walls, seconds)
+    val jump = if (game.isPadReady) teleport(game, result.marble) else null
+    val marble = jump ?: result.marble
+    val hasKey = game.hasKey || game.features.key?.let { isNear(game, marble, it, PICKUP_DISTANCE) } == true
+    val won = isAtGoal(marble, game.hole)
+    val hunter = game.hunter?.let { hunt(game, it, marble, seconds, random) }
     val next = game.copy(
-        marble = result.marble,
+        marble = marble,
+        hasKey = hasKey,
+        isGateOpen = game.isGateOpen || (hasKey && touchesGate(game, marble)),
+        isPadReady = jump == null && (game.isPadReady || isOffPads(game, marble)),
         seconds = game.seconds + seconds,
         won = won,
         hunter = hunter,
-        caught = !won && hunter != null && isCaught(result.marble, hunter),
+        caught = !won && hunter != null && isCaught(marble, hunter),
     )
     return Frame(next, result.impact)
+}
+
+private fun isNear(game: Game, marble: Marble, cell: Cell, distance: Float) =
+    (marble.position - game.maze.cellCentre(cell)).length() < distance
+
+/** The marble as it comes out of the other pad, or null if it is not on one. */
+private fun teleport(game: Game, marble: Marble): Marble? {
+    val (first, second) = game.features.pads ?: return null
+    val exit = when {
+        isNear(game, marble, first, HOLE_RADIUS * 0.75f) -> second
+        isNear(game, marble, second, HOLE_RADIUS * 0.75f) -> first
+        else -> return null
+    }
+    return Marble(game.maze.cellCentre(exit))
+}
+
+private fun isOffPads(game: Game, marble: Marble) = game.features.pads?.toList().orEmpty()
+    .none { isNear(game, marble, it, HOLE_RADIUS * 1.3f) }
+
+private fun touchesGate(game: Game, marble: Marble): Boolean {
+    val wall = game.features.gateWall ?: return false
+    val gap = (marble.position - wall.closestPoint(marble.position)).length()
+    return gap < MARBLE_RADIUS + WALL_HALF_WIDTH + TOUCH_SLACK
 }
 
 /** The enemy roams until the player sees it, and hunts until it has been out of sight too long. */
@@ -77,8 +118,8 @@ private fun hunt(game: Game, hunter: Hunter, marble: Marble, seconds: Float, ran
     val isAwake = isSeen || (hunter.isAwake && unseenFor < GIVE_UP_SECONDS)
     val updated = hunter.copy(isAwake = isAwake, unseenFor = unseenFor)
     val distance = hunterSpeed(game.level) * seconds
-    if (!isAwake) return updated.wander(game.maze, distance, random)
-    return updated.chase(game.maze, marble.position, distance)
+    if (!isAwake) return updated.wander(game.liveMaze, distance, random)
+    return updated.chase(game.liveMaze, marble.position, distance)
 }
 
 /**
