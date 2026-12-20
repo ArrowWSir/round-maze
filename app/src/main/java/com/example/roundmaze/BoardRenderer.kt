@@ -95,6 +95,7 @@ fun CacheDrawScope.drawBoard(
         radius = board.radius * 0.7f,
     )
     val ball = MercuryBall(board.centre, MARBLE_RADIUS * board.radius)
+    val enemy = CharcoalBall(board.centre, MARBLE_RADIUS * board.radius)
     val floorArea = Path().apply { addOval(board.circle(1f)) }
 
     return onDrawBehind {
@@ -107,6 +108,13 @@ fun CacheDrawScope.drawBoard(
         drawHole(hole, board.radius * HOLE_RADIUS, pulse)
         drawWalls(board, walls, wallWidth, wallTop, lean)
         val reach = lanternRadius((position - game().hole).length())
+        // Drawn before the darkness, so it is only visible inside the light.
+        game().hunter?.let { hunter ->
+            val ground = board.point(hunter.position)
+            drawBallShadow(ground, MARBLE_RADIUS * board.radius, lean)
+            val raised = ground - Offset(0f, MARBLE_RADIUS * board.radius * 0.45f)
+            with(enemy) { draw(raised, hunter.isAwake) }
+        }
         clipPath(floorArea) {
             translate(fromCentre.x, fromCentre.y) {
                 scale(reach, pivot = board.centre) {

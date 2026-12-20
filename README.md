@@ -8,6 +8,10 @@ The board is drawn in a raised, gold-on-dark 3D style with Jetpack Compose. No g
 
 Tested on a Pixel Watch 5.
 
+## Enemy levels
+
+From level 20 a charcoal ball waits somewhere in the maze. It does not move until your light reveals it; then it hunts you along the corridors. It is always much slower than you, and a little faster on each level. If it touches you, the level starts again with the enemy in a new place. These mazes have loops and no dead ends, so there is always a way round.
+
 ## Controls
 
 | Action | Result |
@@ -49,6 +53,7 @@ Requires Wear OS 3 (API 30) or later.
 |---|---|
 | `Maze.kt` | Circular maze generation and wall geometry |
 | `Physics.kt` | Marble movement and wall collisions |
+| `Hunter.kt` | Enemy movement and spawning |
 | `Game.kt` | Game state and tilt mapping |
 | `BoardRenderer.kt` | 3D-style drawing |
 | `Sensors.kt` | Gravity sensor and vibration |

@@ -44,5 +44,9 @@ class Haptics(context: Context) {
 
     fun bump() = vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
 
+    fun spotted() = vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 90, 60, 90), -1))
+
+    fun caught() = vibrator.vibrate(VibrationEffect.createOneShot(450, VibrationEffect.DEFAULT_AMPLITUDE))
+
     fun win() = vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60, 80, 160), -1))
 }

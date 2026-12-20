@@ -12,6 +12,8 @@ private const val HOLE_SHUFFLE_SEED = 7
 private const val LIGHT_NEAR = 0.2f
 private const val LIGHT_FAR = 0.52f
 private const val FULL_LIGHT_DISTANCE = 1.2f
+// How far into the light something has to be before the player can really make it out.
+private const val SIGHT = 0.75f
 
 /** The light reach (fraction of the board radius): it closes in as the marble nears the hole. */
 fun lanternRadius(distanceToHole: Float) =
@@ -31,27 +33,46 @@ data class Game(
     val marble: Marble,
     val seconds: Float = 0f,
     val won: Boolean = false,
+    val hunter: Hunter? = null,
+    val caught: Boolean = false,
 ) {
     val hole: Vec get() = maze.cellCentre(maze.goal)
 }
 
-/** Seeded by level, so a level is the same maze every time it is played. */
-fun newGame(level: Int, random: Random = Random(level)): Game {
-    val maze = generateMaze(sectorsFor(level), random, holeFor(level))
-    return Game(level, maze, Marble(maze.cellCentre(maze.start)))
+/**
+ * Seeded by level, so a level is the same maze every time it is played.
+ * The enemy starts somewhere new on every attempt.
+ */
+fun newGame(level: Int, random: Random = Random(level), hunterRandom: Random = Random.Default): Game {
+    val isHunted = level >= HUNT_FIRST_LEVEL
+    val maze = generateMaze(sectorsFor(level), random, holeFor(level), hasLoops = isHunted)
+    val hunter = if (isHunted) spawnHunter(maze, hunterRandom) else null
+    return Game(level, maze, Marble(maze.cellCentre(maze.start)), hunter = hunter)
 }
 
 data class Frame(val game: Game, val impact: Float)
 
 fun advance(game: Game, tilt: Vec, seconds: Float): Frame {
-    if (game.won) return Frame(game, 0f)
+    if (game.won || game.caught) return Frame(game, 0f)
     val result = step(game.marble, tilt, game.maze.walls, seconds)
+    val won = isAtGoal(result.marble, game.hole)
+    val hunter = game.hunter?.let { hunt(game, it, result.marble, seconds) }
     val next = game.copy(
         marble = result.marble,
         seconds = game.seconds + seconds,
-        won = isAtGoal(result.marble, game.hole),
+        won = won,
+        hunter = hunter,
+        caught = !won && hunter != null && isCaught(result.marble, hunter),
     )
     return Frame(next, result.impact)
+}
+
+/** The enemy stays put until the player sees it, then it never stops coming. */
+private fun hunt(game: Game, hunter: Hunter, marble: Marble, seconds: Float): Hunter {
+    val sight = lanternRadius((marble.position - game.hole).length()) * SIGHT
+    val isAwake = hunter.isAwake || (marble.position - hunter.position).length() < sight
+    if (!isAwake) return hunter
+    return hunter.copy(isAwake = true).chase(game.maze, marble.position, hunterSpeed(game.level) * seconds)
 }
 
 /**

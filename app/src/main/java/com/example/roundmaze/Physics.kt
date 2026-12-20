@@ -6,7 +6,7 @@ import kotlin.math.exp
 private const val ACCELERATION = 2.6f
 private const val DRAG = 2.2f
 private const val BOUNCE = 0.28f
-private const val MAX_SPEED = 1.1f
+const val PLAYER_TOP_SPEED = 1.1f
 
 data class Marble(val position: Vec, val velocity: Vec = Vec(0f, 0f))
 
@@ -16,14 +16,14 @@ data class StepResult(val marble: Marble, val impact: Float)
 /** Moves the marble by [seconds]; [tilt] components are in -1..1. */
 fun step(marble: Marble, tilt: Vec, walls: List<Wall>, seconds: Float): StepResult {
     // Small sub-steps so the marble can never jump over a wall on a slow frame.
-    val count = ceil(seconds * MAX_SPEED / (WALL_HALF_WIDTH / 2)).toInt().coerceAtLeast(1)
+    val count = ceil(seconds * PLAYER_TOP_SPEED / (WALL_HALF_WIDTH / 2)).toInt().coerceAtLeast(1)
     val dt = seconds / count
     var current = marble
     var impact = 0f
     repeat(count) {
         val pushed = (current.velocity + tilt * (ACCELERATION * dt)) * exp(-DRAG * dt)
         val speed = pushed.length()
-        val velocity = if (speed > MAX_SPEED) pushed * (MAX_SPEED / speed) else pushed
+        val velocity = if (speed > PLAYER_TOP_SPEED) pushed * (PLAYER_TOP_SPEED / speed) else pushed
         var moved = Marble(current.position + velocity * dt, velocity)
         for (wall in walls) {
             val hit = collide(moved, wall)

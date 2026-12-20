@@ -74,6 +74,10 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                 val frame = advance(game, tilt, seconds)
                 if (frame.game.won && !game.won) {
                     haptics.win()
+                } else if (frame.game.caught && !game.caught) {
+                    haptics.caught()
+                } else if (frame.game.hunter?.isAwake == true && game.hunter?.isAwake == false) {
+                    haptics.spotted()
                 } else if (frame.impact > BUMP_SPEED && now - lastBump > BUMP_GAP_NANOS) {
                     haptics.bump()
                     lastBump = now
@@ -90,6 +94,19 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
         }
         game = newGame(game.level + 1)
         neutral = null
+    }
+
+    fun retry() {
+        game = newGame(game.level)
+        neutral = null
+    }
+
+    // Being caught ends the attempt; the same level starts again.
+    LaunchedEffect(game.caught) {
+        if (game.caught) {
+            delay(WIN_PAUSE_MILLIS)
+            retry()
+        }
     }
 
     // Reaching the hole unlocks the next level, which then starts by itself.
@@ -117,8 +134,12 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) {
-                // Tap: skip the win pause, otherwise take the current wrist angle as level.
-                if (game.won) startNextLevel() else neutral = null
+                // Tap: skip a result card, otherwise take the current wrist angle as level.
+                when {
+                    game.won -> startNextLevel()
+                    game.caught -> retry()
+                    else -> neutral = null
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -132,6 +153,7 @@ fun GameScreen(startLevel: Int, onCompleted: (Int, Float) -> Unit, onFinishedAll
                 .drawWithCache { drawBoard(maze, { game }, { tilt }, { glow.value }) },
         )
         if (game.won) WinCard(game.level, game.seconds)
+        if (game.caught) CaughtCard(game.level)
     }
 }
 
@@ -148,5 +170,20 @@ private fun WinCard(level: Int, seconds: Float) {
         BasicText("LEVEL $level / $TOTAL_LEVELS", style = gold.copy(fontSize = 14.sp, letterSpacing = 4.sp))
         BasicText("%.1fs".format(seconds), style = gold.copy(fontSize = 40.sp, fontWeight = FontWeight.Bold))
         BasicText(if (level < TOTAL_LEVELS) "level ${level + 1} unlocked" else "all $TOTAL_LEVELS cleared!", style = gold.copy(fontSize = 12.sp, color = Color(0xFFB8A57A)))
+    }
+}
+
+@Composable
+private fun CaughtCard(level: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.82f)),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val ember = TextStyle(color = Color(0xFFFF7A50), fontFamily = FontFamily.Serif)
+        BasicText("CAUGHT", style = ember.copy(fontSize = 28.sp, letterSpacing = 6.sp))
+        BasicText("level $level again", style = ember.copy(fontSize = 12.sp, color = Color(0xFFB08A7C)))
     }
 }
