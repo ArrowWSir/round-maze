@@ -8,9 +8,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 
-private val Ember = Color(0xFFFF4A1C)
+private val Halo = Color(0xFFFFC24A)
 
-/** The enemy: polished black coal, with an ember glow once it is hunting. */
+/** The enemy: polished black coal, with a golden glow once it is hunting. */
 class CharcoalBall(private val home: Offset, private val radius: Float) {
     private val body = Brush.radialGradient(
         0f to Color(0xFF8D939C),
@@ -31,7 +31,7 @@ class CharcoalBall(private val home: Offset, private val radius: Float) {
     )
 
     private val glow = Brush.radialGradient(
-        0.45f to Ember.copy(alpha = 0.55f),
+        0.45f to Halo.copy(alpha = 0.55f),
         1f to Color.Transparent,
         center = home,
         radius = radius * 2.1f,

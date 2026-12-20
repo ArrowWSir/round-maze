@@ -182,8 +182,8 @@ private fun CaughtCard(level: Int) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val ember = TextStyle(color = Color(0xFFFF7A50), fontFamily = FontFamily.Serif)
-        BasicText("CAUGHT", style = ember.copy(fontSize = 28.sp, letterSpacing = 6.sp))
-        BasicText("level $level again", style = ember.copy(fontSize = 12.sp, color = Color(0xFFB08A7C)))
+        val gold = TextStyle(color = Color(0xFFFFE3A0), fontFamily = FontFamily.Serif)
+        BasicText("CAUGHT", style = gold.copy(fontSize = 28.sp, letterSpacing = 6.sp))
+        BasicText("level $level again", style = gold.copy(fontSize = 12.sp, color = Color(0xFFB8A57A)))
     }
 }
