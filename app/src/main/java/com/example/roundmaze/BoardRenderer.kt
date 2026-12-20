@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.PI
@@ -25,8 +27,8 @@ private val GoldShadowed = Color(0xFF4A3210)
 private val GoldSide = Color(0xFF8C6420)
 private val Gold = Color(0xFFD9AE52)
 private val GoldLight = Color(0xFFFFF0C2)
-private val Ruby = Color(0xFFD81E46)
-private val RubyDark = Color(0xFF4A0414)
+private val Night = Color(0xFF010205)
+private val LampGlow = Color(0xFFFFB45E)
 
 private fun Float.degrees() = this * 180f / PI.toFloat()
 
@@ -53,7 +55,12 @@ private fun Board.wallPath(walls: List<Wall>) = Path().apply {
 }
 
 /** Builds paths and brushes once per maze; the returned draw block runs every frame. */
-fun CacheDrawScope.drawBoard(maze: Maze, game: () -> Game, tilt: () -> Vec, glow: () -> Float): DrawResult {
+fun CacheDrawScope.drawBoard(
+    maze: Maze,
+    game: () -> Game,
+    tilt: () -> Vec,
+    glow: () -> Float,
+): DrawResult {
     val board = Board(Offset(size.width / 2, size.height / 2), size.minDimension / 2 * BOARD_SCALE)
     val walls = board.wallPath(maze.walls)
     val wallWidth = WALL_HALF_WIDTH * 2 * board.radius
@@ -72,38 +79,76 @@ fun CacheDrawScope.drawBoard(maze: Maze, game: () -> Game, tilt: () -> Vec, glow
         end = board.point(Vec(0.8f, 0.8f)),
     )
 
+    // Built once around the board centre, then slid along with the marble.
+    val hole = board.point(maze.cellCentre(maze.goal))
+    val darkness = Brush.radialGradient(
+        0f to Color.Transparent,
+        0.45f to Night.copy(alpha = 0.15f),
+        0.75f to Night.copy(alpha = 0.75f),
+        1f to Night,
+        center = board.centre,
+        radius = board.radius,
+    )
+    val lamp = Brush.radialGradient(
+        listOf(LampGlow.copy(alpha = 0.22f), Color.Transparent),
+        center = board.centre,
+        radius = board.radius * 0.7f,
+    )
+    val ball = MercuryBall(board.centre, MARBLE_RADIUS * board.radius)
+    val floorArea = Path().apply { addOval(board.circle(1f)) }
+
     return onDrawBehind {
         val lean = tilt()
+        val marble = game().marble
+        val position = marble.position
+        val fromCentre = board.point(position) - board.centre
+        val pulse = glow()
         drawCircle(floor, board.radius, board.centre)
-        drawGoal(board, glow())
+        drawHole(hole, board.radius * HOLE_RADIUS, pulse)
         drawWalls(board, walls, wallWidth, wallTop, lean)
-        drawCircle(bezel, board.radius * 1.035f, board.centre, style = Stroke(board.radius * 0.07f))
-        drawMarble(board, game().marble.position, lean)
+        val reach = lanternRadius((position - game().hole).length())
+        clipPath(floorArea) {
+            translate(fromCentre.x, fromCentre.y) {
+                scale(reach, pivot = board.centre) {
+                    drawCircle(darkness, board.radius * 2f / reach, board.centre)
+                    drawCircle(lamp, board.radius, board.centre)
+                }
+            }
+        }
+        drawCircle(bezel, board.radius * 1.035f, board.centre, alpha = 0.3f, style = Stroke(board.radius * 0.07f))
+        drawBeacon(hole, board.radius * HOLE_RADIUS, pulse)
+        drawBallShadow(board.point(position), MARBLE_RADIUS * board.radius, lean)
+        val lifted = board.point(position) - Offset(0f, MARBLE_RADIUS * board.radius * 0.45f)
+        with(ball) { draw(lifted, marble.velocity, lean) }
     }
 }
 
-private fun DrawScope.drawGoal(board: Board, glow: Float) {
-    val radius = GOAL_RADIUS * board.radius * 0.7f
+/** A faint pulse on the hole so the player knows which way to head in the dark. */
+private fun DrawScope.drawBeacon(hole: Offset, holeRadius: Float, glow: Float) {
+    drawCircle(Gold.copy(alpha = 0.2f + glow * 0.3f), holeRadius * (0.3f + glow * 0.15f), hole)
+}
+
+private fun DrawScope.drawHole(centre: Offset, radius: Float, glow: Float) {
     val halo = radius * (1.5f + glow * 0.35f)
     drawCircle(
         Brush.radialGradient(
             listOf(Gold.copy(alpha = 0.55f), Color.Transparent),
-            center = board.centre,
+            center = centre,
             radius = halo,
         ),
         halo,
-        board.centre,
+        centre,
     )
     drawCircle(
         Brush.radialGradient(
             listOf(Color.Black, Color(0xFF241A08)),
-            center = board.centre + Offset(0f, radius * 0.25f),
+            center = centre + Offset(0f, radius * 0.25f),
             radius = radius,
         ),
         radius,
-        board.centre,
+        centre,
     )
-    drawCircle(Gold, radius, board.centre, style = Stroke(radius * 0.12f))
+    drawCircle(Gold, radius, centre, style = Stroke(radius * 0.12f))
 }
 
 private fun DrawScope.drawWalls(board: Board, walls: Path, width: Float, top: Brush, lean: Vec) {
@@ -125,26 +170,10 @@ private fun DrawScope.drawWalls(board: Board, walls: Path, width: Float, top: Br
     }
 }
 
-private fun DrawScope.drawMarble(board: Board, position: Vec, lean: Vec) {
-    val radius = MARBLE_RADIUS * board.radius
-    val floorPoint = board.point(position)
-    val centre = floorPoint - Offset(0f, radius * 0.45f)
+private fun DrawScope.drawBallShadow(floorPoint: Offset, radius: Float, lean: Vec) {
     drawOval(
         Color.Black.copy(alpha = 0.55f),
         topLeft = floorPoint + Offset(radius * (lean.x * 0.6f - 0.7f), radius * (lean.y * 0.6f - 0.3f)),
         size = Size(radius * 2f, radius * 1.5f),
     )
-    val light = centre - Offset(radius * (0.35f + lean.x * 0.25f), radius * (0.4f + lean.y * 0.25f))
-    drawCircle(
-        Brush.radialGradient(
-            0f to Color(0xFFFFB3C1),
-            0.35f to Ruby,
-            1f to RubyDark,
-            center = light,
-            radius = radius * 1.7f,
-        ),
-        radius,
-        centre,
-    )
-    drawCircle(Color.White.copy(alpha = 0.9f), radius * 0.18f, light)
 }

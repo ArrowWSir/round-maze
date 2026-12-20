@@ -33,9 +33,9 @@ class MazeTest {
     }
 
     @Test
-    fun startIsOnTheOuterRing() {
-        repeat(20) { seed ->
-            assertEquals(sectors.size - 1, generateMaze(sectors, Random(seed)).start.ring)
+    fun startIsNeverTheHole() {
+        allCells(sectors).forEach { goal ->
+            assertTrue(generateMaze(sectors, Random(3), goal).start != goal)
         }
     }
 
@@ -81,8 +81,9 @@ class MazeTest {
     }
 
     @Test
-    fun goalIsDetectedOnlyAtTheCentre() {
-        assertTrue(isAtGoal(Marble(Vec(0.02f, 0.02f))))
-        assertTrue(!isAtGoal(Marble(Vec(0.5f, 0f))))
+    fun goalIsDetectedOnlyAtTheHole() {
+        val hole = Vec(0.5f, 0.3f)
+        assertTrue(isAtGoal(Marble(Vec(0.52f, 0.31f)), hole))
+        assertTrue(!isAtGoal(Marble(Vec(0f, 0f)), hole))
     }
 }

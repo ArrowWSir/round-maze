@@ -33,19 +33,22 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 
 private const val MAX_FRAME_SECONDS = 0.05f
 private const val PERSPECTIVE_DEGREES = 8f
 private const val BUMP_SPEED = 0.25f
 private const val BUMP_GAP_NANOS = 120_000_000L
+private const val WIN_PAUSE_MILLIS = 2_500L
 
 @Composable
 fun GameScreen() {
-    var game by remember { mutableStateOf(newGame(1)) }
+    val context = LocalContext.current
+    val progress = remember(context) { Progress(context) }
+    var game by remember { mutableStateOf(newGame(progress.unlockedLevel())) }
     var neutral by remember { mutableStateOf<Vec?>(null) }
     var tilt by remember { mutableStateOf(Vec(0f, 0f)) }
     val gravity = rememberGravity()
-    val context = LocalContext.current
     val haptics = remember(context) { Haptics(context) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -73,6 +76,20 @@ fun GameScreen() {
         }
     }
 
+    fun startNextLevel() {
+        game = newGame(nextLevel(game.level))
+        neutral = null
+    }
+
+    // Reaching the hole unlocks the next level, which then starts by itself.
+    LaunchedEffect(game.won) {
+        if (game.won) {
+            progress.unlock(nextLevel(game.level))
+            delay(WIN_PAUSE_MILLIS)
+            startNextLevel()
+        }
+    }
+
     val glow = rememberInfiniteTransition(label = "goal").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -89,9 +106,8 @@ fun GameScreen() {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) {
-                // Tap: next level after a win, otherwise take the current wrist angle as level.
-                if (game.won) game = newGame(game.level + 1)
-                neutral = null
+                // Tap: skip the win pause, otherwise take the current wrist angle as level.
+                if (game.won) startNextLevel() else neutral = null
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -118,8 +134,8 @@ private fun WinCard(level: Int, seconds: Float) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val gold = TextStyle(color = Color(0xFFFFE3A0), fontFamily = FontFamily.Serif)
-        BasicText("LEVEL $level", style = gold.copy(fontSize = 14.sp, letterSpacing = 4.sp))
+        BasicText("LEVEL $level / $TOTAL_LEVELS", style = gold.copy(fontSize = 14.sp, letterSpacing = 4.sp))
         BasicText("%.1fs".format(seconds), style = gold.copy(fontSize = 40.sp, fontWeight = FontWeight.Bold))
-        BasicText("tap for next", style = gold.copy(fontSize = 12.sp, color = Color(0xFFB8A57A)))
+        BasicText(if (level < TOTAL_LEVELS) "level ${level + 1} unlocked" else "all $TOTAL_LEVELS cleared!", style = gold.copy(fontSize = 12.sp, color = Color(0xFFB8A57A)))
     }
 }

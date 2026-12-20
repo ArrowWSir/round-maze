@@ -48,4 +48,4 @@ private fun collide(marble: Marble, wall: Wall): StepResult {
     return StepResult(Marble(position, velocity), -into)
 }
 
-fun isAtGoal(marble: Marble) = marble.position.length() < GOAL_RADIUS * 0.55f
+fun isAtGoal(marble: Marble, goal: Vec) = (marble.position - goal).length() < HOLE_RADIUS * 0.75f

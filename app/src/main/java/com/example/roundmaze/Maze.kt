@@ -8,7 +8,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 // All lengths are fractions of the board radius; (0,0) is the centre, +y points down.
-const val GOAL_RADIUS = 0.22f
+/** Radius of the round cell in the middle of the board. */
+const val HUB_RADIUS = 0.22f
+const val HOLE_RADIUS = 0.075f
 const val WALL_HALF_WIDTH = 0.017f
 const val MARBLE_RADIUS = 0.052f
 private const val TAU = (2 * PI).toFloat()
@@ -59,28 +61,32 @@ data class Maze(
     val openings: Set<Passage>,
     val walls: List<Wall>,
     val start: Cell,
+    val goal: Cell,
 ) {
-    val ringWidth = (1f - GOAL_RADIUS) / sectors.size
+    val ringWidth = (1f - HUB_RADIUS) / sectors.size
 
-    fun cellCentre(cell: Cell): Vec = polar(
-        GOAL_RADIUS + (cell.ring + 0.5f) * ringWidth,
+    fun cellCentre(cell: Cell): Vec = if (cell == CENTER) Vec(0f, 0f) else polar(
+        HUB_RADIUS + (cell.ring + 0.5f) * ringWidth,
         (cell.sector + 0.5f) * TAU / sectors[cell.ring],
     )
 }
 
+fun allCells(sectors: List<Int>): List<Cell> =
+    listOf(CENTER) + sectors.indices.flatMap { ring -> (0 until sectors[ring]).map { Cell(ring, it) } }
+
 /** [sectors] lists cells per ring, innermost first; each must be a multiple of the one before. */
-fun generateMaze(sectors: List<Int>, random: Random): Maze {
+fun generateMaze(sectors: List<Int>, random: Random, goal: Cell = CENTER): Maze {
     val passages = allPassages(sectors)
     val neighbours = (passages.map { it.a to it } + passages.map { it.b to it })
         .groupBy({ it.first }, { it.second })
 
     // Randomised depth-first carve; the mutable stack and sets never leave this function.
     val openings = mutableSetOf<Passage>()
-    val depth = mutableMapOf(CENTER to 0)
+    val visited = mutableSetOf(CENTER)
     val stack = ArrayDeque(listOf(CENTER))
     while (stack.isNotEmpty()) {
         val cell = stack.last()
-        val choices = neighbours.getValue(cell).filter { it.other(cell) !in depth }
+        val choices = neighbours.getValue(cell).filter { it.other(cell) !in visited }
         if (choices.isEmpty()) {
             stack.removeLast()
             continue
@@ -88,12 +94,25 @@ fun generateMaze(sectors: List<Int>, random: Random): Maze {
         val passage = choices.random(random)
         val next = passage.other(cell)
         openings += passage
-        depth[next] = depth.getValue(cell) + 1
+        visited += next
         stack.addLast(next)
     }
 
-    val start = depth.filterKeys { it.ring == sectors.lastIndex }.maxBy { it.value }.key
-    return Maze(sectors, openings, wallsFor(sectors, passages - openings), start)
+    val start = farthestFrom(goal, openings)
+    return Maze(sectors, openings, wallsFor(sectors, passages - openings), start, goal)
+}
+
+/** The cell with the longest path to [from], so every level starts as far from the hole as possible. */
+private fun farthestFrom(from: Cell, openings: Set<Passage>): Cell {
+    val seen = mutableSetOf(from)
+    var edge = listOf(from)
+    while (true) {
+        val next = edge.flatMap { cell ->
+            openings.filter { it.a == cell || it.b == cell }.map { it.other(cell) }
+        }.filter { seen.add(it) }
+        if (next.isEmpty()) return edge.first()
+        edge = next
+    }
 }
 
 private fun Passage.other(cell: Cell) = if (a == cell) b else a
@@ -108,10 +127,10 @@ private fun allPassages(sectors: List<Int>): Set<Passage> = sectors.indices.flat
 }.toSet()
 
 private fun wallsFor(sectors: List<Int>, closed: Set<Passage>): List<Wall> {
-    val width = (1f - GOAL_RADIUS) / sectors.size
+    val width = (1f - HUB_RADIUS) / sectors.size
     val inner = closed.map { (a, b) ->
         val step = TAU / sectors[a.ring]
-        val innerRadius = GOAL_RADIUS + a.ring * width
+        val innerRadius = HUB_RADIUS + a.ring * width
         if (b.ring == a.ring) {
             Wall.Radial((a.sector + 1) * step, innerRadius, innerRadius + width)
         } else {
