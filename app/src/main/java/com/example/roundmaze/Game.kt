@@ -52,11 +52,11 @@ fun newGame(level: Int, random: Random = Random(level), hunterRandom: Random = R
 
 data class Frame(val game: Game, val impact: Float)
 
-fun advance(game: Game, tilt: Vec, seconds: Float): Frame {
+fun advance(game: Game, tilt: Vec, seconds: Float, random: Random = Random.Default): Frame {
     if (game.won || game.caught) return Frame(game, 0f)
     val result = step(game.marble, tilt, game.maze.walls, seconds)
     val won = isAtGoal(result.marble, game.hole)
-    val hunter = game.hunter?.let { hunt(game, it, result.marble, seconds) }
+    val hunter = game.hunter?.let { hunt(game, it, result.marble, seconds, random) }
     val next = game.copy(
         marble = result.marble,
         seconds = game.seconds + seconds,
@@ -67,12 +67,13 @@ fun advance(game: Game, tilt: Vec, seconds: Float): Frame {
     return Frame(next, result.impact)
 }
 
-/** The enemy stays put until the player sees it, then it never stops coming. */
-private fun hunt(game: Game, hunter: Hunter, marble: Marble, seconds: Float): Hunter {
+/** The enemy roams until the player sees it, then it never stops coming. */
+private fun hunt(game: Game, hunter: Hunter, marble: Marble, seconds: Float, random: Random): Hunter {
     val sight = lanternRadius((marble.position - game.hole).length()) * SIGHT
     val isAwake = hunter.isAwake || (marble.position - hunter.position).length() < sight
-    if (!isAwake) return hunter
-    return hunter.copy(isAwake = true).chase(game.maze, marble.position, hunterSpeed(game.level) * seconds)
+    val distance = hunterSpeed(game.level) * seconds
+    if (!isAwake) return hunter.wander(game.maze, distance, random)
+    return hunter.copy(isAwake = true).chase(game.maze, marble.position, distance)
 }
 
 /**

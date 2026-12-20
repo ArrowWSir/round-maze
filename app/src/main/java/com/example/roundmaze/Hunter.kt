@@ -30,6 +30,7 @@ data class Hunter(
     val at: Polar,
     val route: List<Polar> = emptyList(),
     val isAwake: Boolean = false,
+    val previous: Cell = cell,
 ) {
     val position: Vec get() = at.toVec()
 }
@@ -115,13 +116,23 @@ private fun travel(from: Polar, to: Polar, distance: Float): Pair<Polar, Float> 
 }
 
 /** Advances [distance] along the corridors towards [target]. */
-fun Hunter.chase(maze: Maze, target: Vec, distance: Float): Hunter {
+fun Hunter.chase(maze: Maze, target: Vec, distance: Float) = follow(distance) { it.plan(maze, target) }
+
+/** Roams [distance] through the maze, turning back only when there is no other way. */
+fun Hunter.wander(maze: Maze, distance: Float, random: Random) = follow(distance) { hunter ->
+    val ways = maze.neighbours(hunter.cell)
+    val next = ways.filter { it != hunter.previous }.ifEmpty { ways }.random(random)
+    hunter.copy(cell = next, previous = hunter.cell, route = maze.waypoints(hunter.cell, next))
+}
+
+/** Moves along the route, asking [plan] for more whenever it runs out. */
+private fun Hunter.follow(distance: Float, plan: (Hunter) -> Hunter): Hunter {
     var hunter = this
     var left = distance
     // Bounded so a target already reached cannot spin here for ever.
     repeat(8) {
         if (left <= NOTHING) return hunter
-        if (hunter.route.isEmpty()) hunter = hunter.plan(maze, target)
+        if (hunter.route.isEmpty()) hunter = plan(hunter)
         val (at, unused) = travel(hunter.at, hunter.route.first(), left)
         val arrived = unused > 0f
         hunter = hunter.copy(at = at, route = if (arrived) hunter.route.drop(1) else hunter.route)

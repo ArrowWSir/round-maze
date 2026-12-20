@@ -10,7 +10,7 @@ Tested on a Pixel Watch 5.
 
 ## Enemy levels
 
-From level 20 a charcoal ball waits somewhere in the maze. It does not move until your light reveals it; then it hunts you along the corridors. It is always much slower than you, and a little faster on each level. If it touches you, the level starts again with the enemy in a new place. These mazes have loops and no dead ends, so there is always a way round.
+From level 20 a charcoal ball roams the maze at random. Once your light reveals it, it hunts you along the corridors. It is always much slower than you, and a little faster on each level. If it touches you, the level starts again with the enemy in a new place. These mazes have loops and no dead ends, so there is always a way round.
 
 ## Controls
 
