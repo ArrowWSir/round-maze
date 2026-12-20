@@ -7,8 +7,8 @@ import kotlin.math.sign
 import kotlin.random.Random
 
 const val HUNT_FIRST_LEVEL = 20
-private const val SLOWEST = 0.17f
-private const val SPEED_PER_LEVEL = 0.014f
+private const val SLOWEST = 0.14f
+private const val SPEED_PER_LEVEL = 0.012f
 private const val SPAWN_DISTANCE = 0.65f
 private const val CATCH_DISTANCE = MARBLE_RADIUS * 1.85f
 private const val TAU = (2 * PI).toFloat()
