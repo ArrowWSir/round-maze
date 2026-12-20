@@ -17,7 +17,7 @@ From level 20 a charcoal ball roams the maze at random. Once your light reveals 
 | Action | Result |
 |---|---|
 | New Game (menu) | Start at level 1; unlocked levels and best times are kept |
-| Levels (menu) | Pick any unlocked level and see your best time |
+| Levels (menu) | Pick any of the 30 levels and see your best time |
 | Swipe back | Return to the menu |
 | Tilt your wrist | Roll the marble |
 | Tap during play | Treat the current wrist angle as level |

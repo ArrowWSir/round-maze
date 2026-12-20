@@ -18,6 +18,14 @@ class RecordsTest {
     }
 
     @Test
+    fun jumpingAheadDoesNotMarkSkippedLevelsAsFinished() {
+        val records = Records(unlocked = 4).completed(25, 30f)
+        assertEquals(4, records.unlocked)
+        assertEquals(4, records.finished)
+        assertEquals(false, records.isFinished(10))
+    }
+
+    @Test
     fun onlyAFasterTimeReplacesTheBest() {
         val records = Records().completed(1, 12f).completed(1, 20f)
         assertEquals(12f, records.best[1])

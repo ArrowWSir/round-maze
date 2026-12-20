@@ -26,7 +26,7 @@ fun RoundMazeApp() {
 
     when (val current = screen) {
         Screen.Menu -> MenuScreen(
-            unlocked = records.unlocked,
+            finished = records.finished,
             onNewGame = { screen = Screen.Playing(1) },
             onLevels = { screen = Screen.Levels },
         )

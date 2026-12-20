@@ -68,7 +68,7 @@ private val Serif = TextStyle(fontFamily = FontFamily.Serif)
 private const val ORBIT_MILLIS = 11_000
 
 @Composable
-fun MenuScreen(unlocked: Int, onNewGame: () -> Unit, onLevels: () -> Unit) {
+fun MenuScreen(finished: Int, onNewGame: () -> Unit, onLevels: () -> Unit) {
     val angle = rememberInfiniteTransition(label = "orbit").animateFloat(
         initialValue = 0f,
         targetValue = (2 * PI).toFloat(),
@@ -88,7 +88,7 @@ fun MenuScreen(unlocked: Int, onNewGame: () -> Unit, onLevels: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText("Levels", style = Serif.copy(color = Ivory, fontSize = 17.sp))
                     Spacer(Modifier.width(8.dp))
-                    BasicText("$unlocked / $TOTAL_LEVELS", style = Serif.copy(color = Muted, fontSize = 11.sp))
+                    BasicText("$finished / $TOTAL_LEVELS", style = Serif.copy(color = Muted, fontSize = 11.sp))
                 }
             }
         }
@@ -140,7 +140,7 @@ private fun rimPath(centre: Offset, radius: Float) = Path().apply {
     }
 }
 
-/** Lists only unlocked levels, opening at the newest; the rim shows how many of all levels are done. */
+/** Lists the open levels, starting at the next one to beat; the rim shows how many are done. */
 @Composable
 fun LevelsScreen(records: Records, onPlay: (Int) -> Unit) {
     val list = rememberLazyListState(initialFirstVisibleItemIndex = records.unlocked - 1)
@@ -164,10 +164,10 @@ fun LevelsScreen(records: Records, onPlay: (Int) -> Unit) {
         contentPadding = PaddingValues(vertical = 78.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        items(records.unlocked) { index ->
+        items(records.open) { index ->
             val level = index + 1
-            LevelRow(level, records.best[level], level > records.finished) { onPlay(level) }
-            if (level < records.unlocked) Spacer(Modifier.fillMaxWidth(0.62f).height(1.dp).background(Hairline))
+            LevelRow(level, records.best[level], !records.isFinished(level)) { onPlay(level) }
+            if (level < records.open) Spacer(Modifier.fillMaxWidth(0.62f).height(1.dp).background(Hairline))
         }
     }
 }
